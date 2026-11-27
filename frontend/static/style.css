@@ -58,3 +58,10 @@ summary { cursor: pointer; font-weight: 650; }
 #connection:empty { display: block; }
 @media (max-width: 46rem) { .columns { grid-template-columns: 1fr; } }
 @media (max-width: 24rem) { .date-range { grid-template-columns: 1fr; } }
+main { padding-top: 1rem; }
+.field { display: grid; gap: .25rem; }
+.helptext { font-size: .875rem; color: #455673; }
+.helptext ul { padding-inline-start: 1.25rem; }
+.errorlist { margin: 0; color: #a01f30; padding-inline-start: 1.25rem; }
+.feedback { color: #176344; margin: 0 0 1rem; }
+.report-result { margin-top: 1.5rem; overflow-wrap: anywhere; }

@@ -1,2 +1,7 @@
 /backend/data/
 /.php-runtime/
+/.python-deps/
+/.venv/
+/staticfiles/
+__pycache__/
+*.py[cod]

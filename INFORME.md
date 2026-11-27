@@ -1,37 +1,35 @@
-# Informe de ampliación del sistema de asistencia
+# Informe del sistema de asistencia en Python
 
-La aplicación original permitía registrar asistencia por DNI y consultar el historial por alumno y materia. La ampliación incorpora cuentas independientes, gestión de cursos y horarios, límites de faltas e informes agregados. Los datos anteriores se conservan para consulta.
+La aplicación registra y consulta asistencia por DNI para cada curso y materia. Esta versión traslada la autenticación, el acceso a datos, las validaciones, los informes y las pruebas a Python y Django. La interfaz se renderiza mediante plantillas HTML y usa estilos CSS.
 
 ## Funcionalidades entregadas
 
 | Funcionalidad | Comportamiento |
 | --- | --- |
-| Acceso multiusuario | Administración gestiona el catálogo y puede consultar todas las asignaciones. Cada docente inicia su propia sesión y accede a sus cursos y materias asignados. |
-| Carga académica | Administración crea alumnos por DNI, docentes, cursos por ciclo lectivo, materias y horarios. La aplicación comprueba los cruces de horarios del curso y del docente. |
-| Asistencia | El docente marca presente, tardanza o ausente. La base admite un registro por alumno, asignación y fecha. El mecanismo de corrección actualiza un registro existente. |
-| Límite de faltas | Administración define el máximo por curso y materia. Se cuentan las ausencias registradas en el ciclo lectivo y se informa si el alumno está dentro del límite, lo alcanzó o lo superó. |
-| Informes | El panel individual muestra los estados y el historial del DNI. El panel total agrega los estados y muestra cuántos alumnos alcanzaron o superaron el límite. El rango de fechas filtra los registros y sus totales. |
+| Acceso multiusuario | Administración gestiona el catálogo y puede acceder a todas las asignaciones. Cada docente se autentica y accede a las asignaciones que se le otorgaron. |
+| Carga académica | Alta de alumnos, docentes, cursos, materias y horarios. Se comprueban los cruces de horarios por curso y docente. |
+| Asistencia | Los estados son presente, tardanza y ausente. Hay un registro por alumno, asignación y fecha, y una opción para corregirlo. |
+| Límite de faltas | El máximo se configura por curso y materia. El sistema compara las ausencias de todo el ciclo con ese límite. |
+| Informes | El informe individual muestra el historial y los totales del DNI. El informe total agrega los estados y la cantidad de alumnos que alcanzaron o superaron el límite. |
 
-En el ejemplo de la captura, la alumna ficticia registra una tardanza y una ausencia. Con un límite de dos faltas, sigue dentro del límite.
+En este ejemplo, una alumna ficticia registra una tardanza y una ausencia. Sigue dentro de un límite de dos faltas.
 
-![Informe individual de asistencia con datos ficticios](docs/informe-asistencia.png)
+![Informe individual en Django con datos ficticios](docs/informe-asistencia.png)
 
-## Arquitectura y buenas prácticas
+## Migración y buenas prácticas
 
-El modelo PHP usa SQLite y consultas parametrizadas. La vista valida las solicitudes, comprueba los permisos y devuelve JSON. La plantilla genera la interfaz HTML, que consume la API mediante JavaScript. Se conserva UTF-8 desde los formularios hasta el almacenamiento y las respuestas.
+Django implementa MVT mediante modelos, vistas y plantillas. SQLite mantiene restricciones de unicidad y relaciones. Los formularios comprueban los datos y el alcance de cada cuenta. Las operaciones de escritura que agrupan validación y persistencia usan transacciones. Las solicitudes de los formularios incluyen protección CSRF.
 
-La migración versionada mantiene las inscripciones y asistencias previas accesibles en **Historial anterior**. Las cuentas guardan contraseñas con `password_hash()`. Las rutas verifican la sesión, el rol, el acceso a la asignación y el token CSRF en solicitudes POST.
+La migración importa las estructuras SQLite de las dos versiones de PHP. Mantiene las inscripciones históricas de cada materia y conserva los hashes de las cuentas existentes hasta su primer inicio de sesión correcto en Django. Python, las plantillas y los datos usan UTF-8.
 
-Se aplicaron principios de legibilidad de PEP 8, como nombres descriptivos, sangría uniforme y responsabilidades claras. Como PEP 8 corresponde a Python, se utilizó PSR-12 como referencia de formato para PHP. [PEP 8](https://peps.python.org/pep-0008/) · [PSR-12](https://www.php-fig.org/psr/psr-12/)
+El código Python aplica las convenciones de PEP 8 en nombres, sangría y organización de importaciones. [PEP 8](https://peps.python.org/pep-0008/)
 
-## Pruebas
+## Pruebas y uso de IA
 
-El ejecutor `tests/run.php` se corre con PHP y PDO SQLite. Incluye pruebas unitarias para las reglas y pruebas de integración con bases de prueba aisladas. **Resultado: 8 grupos ejecutados, 0 fallos.** Los grupos cubren validaciones, permisos, carga académica, horarios, límites, asistencia, informes y migración.
+Se usó Codex para portar la lógica PHP, construir las vistas y plantillas Django, preparar la migración y verificar los casos de uso.
 
-La prueba HTTP verificó el alta de administración, dos sesiones de docentes, el rechazo de solicitudes sin token y del acceso a cursos ajenos, y el recálculo de los informes tras corregir una falta. En Chrome se verificaron el inicio de sesión, la interfaz docente, el informe individual y el cierre de sesión. Las pruebas usaron datos ficticios.
+La suite de Django comprueba las reglas de DNI y límites, el acceso por rol, la protección CSRF, la carga académica, los horarios, las correcciones y los informes. Las pruebas de migración usan archivos SQLite temporales que representan ambas versiones anteriores y verifican el acceso con una contraseña importada.
 
-## Uso de IA y repositorio
+Pasaron **9 pruebas**. En Chrome también se verificaron el inicio de sesión docente, el informe individual y el cierre de sesión usando una base temporal.
 
-Se usó Codex para adaptar el diseño existente, implementar la migración y las funcionalidades, escribir las pruebas y preparar la documentación. Los resultados se comprobaron ejecutando la suite y probando el flujo mediante HTTP y navegador.
-
-El README explica la instalación, la creación del primer administrador y el uso de los módulos. El código, las pruebas y este informe están en la rama de la ampliación. [Repositorio y rama de entrega](https://github.com/NoeGao/VIBECODING/tree/mejora/asistencia-multiusuario)
+El [README](README.md) contiene la configuración del entorno, los comandos de prueba y el procedimiento de arranque. [Rama de entrega en GitHub](https://github.com/NoeGao/VIBECODING/tree/mejora/asistencia-multiusuario)
