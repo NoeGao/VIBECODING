@@ -1,42 +1,63 @@
 # Asistencia por materia
 
-Aplicación local en PHP para gestionar materias, inscribir alumnos por DNI y registrar su asistencia a cada clase. La interfaz y la API usan UTF-8.
+Aplicación multiusuario en PHP y SQLite para registrar asistencia por DNI y consultar informes por curso y materia. La interfaz y la API usan UTF-8.
 
-## Puesta en marcha
+## Iniciar en Windows
 
-Se requiere PHP 8.2 o superior con PDO y la extensión `pdo_sqlite` habilitada. Ejecutá el siguiente comando desde la raíz del proyecto.
-
-```powershell
-php -S 127.0.0.1:8000 -t frontend/public
-```
-
-Si estás en Windows y usás el PHP portátil disponible en `.php-runtime`, ejecutá:
+Se necesita PHP 8.2 o superior con PDO y `pdo_sqlite`. Desde la raíz del proyecto, usá PHP del sistema:
 
 ```powershell
-.\.php-runtime\php.exe -d "extension_dir=.php-runtime/ext" -d extension=pdo_sqlite -S 127.0.0.1:8000 -t frontend/public
+$php = 'php'
+$phpFlags = @()
 ```
 
-Abrí [la aplicación](http://127.0.0.1:8000/). La base SQLite se crea al acceder por primera vez y se guarda en `backend/data/attendance.sqlite`. El proceso de PHP necesita permiso de escritura allí. La aplicación es de uso local y carece de autenticación.
+Si en esta carpeta tenés PHP portátil, podés configurarlo así:
 
-## Uso
+```powershell
+$php = (Resolve-Path '.php-runtime/php.exe').Path
+$extensionDir = (Resolve-Path '.php-runtime/ext').Path
+$phpFlags = @('-d', "extension_dir=$extensionDir", '-d', 'extension=pdo_sqlite')
+```
 
-1. En **Gestionar materias y alumnos**, creá una materia e inscribí a un alumno con su nombre completo y DNI de 7 u 8 dígitos sin puntos. Si ya está inscripto en otra materia, usá el mismo nombre.
-2. En **Registrar asistencia**, elegí la materia, ingresá el DNI y la fecha de clase, seleccioná **Presente**, **Tardanza** o **Ausente** y guardá. Para ajustar un registro existente, marcá la opción de corrección. Cada fecha admite un registro por alumno y materia. Las ausencias se cargan de forma explícita.
-3. En **Informe por alumno**, elegí la materia e ingresá el DNI. El informe muestra los totales por estado y el historial ordenado por fecha, con la más reciente primero.
+En la misma terminal, creá la primera cuenta de administración. Elegí una contraseña de 12 a 72 bytes.
 
-## Tres mejoras implementadas
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$clave = Read-Host 'Contraseña del administrador' -AsSecureString
+([System.Net.NetworkCredential]::new('', $clave)).Password | & $php @phpFlags backend/create-admin.php admin 'Administración'
+Remove-Variable clave
+& $php @phpFlags -S 127.0.0.1:8000 -t frontend/public
+```
 
-La carpeta de trabajo estaba vacía. Las mejoras se aplicaron durante la implementación inicial.
+Abrí [la aplicación local](http://127.0.0.1:8000/) e iniciá sesión con el usuario `admin` y la contraseña que ingresaste. Creá la cuenta una vez por base de datos. El servidor integrado se usa para desarrollo local.
 
-| Mejora | Implementación |
-| --- | --- |
-| Separar la interfaz y el backend con MVT | El modelo PHP maneja la persistencia, la vista PHP valida las solicitudes y entrega respuestas JSON, y la plantilla PHP genera la interfaz. El navegador consulta la API con JavaScript. |
-| Proteger la integridad de los registros | El backend valida DNI, fecha y estado. SQLite exige una inscripción y un único registro por materia, alumno y fecha. La corrección se solicita explícitamente y se usan consultas parametrizadas. |
-| Simplificar la consulta de asistencia | El informe por DNI y materia muestra totales y detalle por fecha, incluidos alumnos inscriptos que todavía carecen de registros. |
+## Usar la aplicación
 
-## Estructura
+1. Desde **Administración**, creá un curso con su ciclo lectivo, una materia y una cuenta docente.
+2. Inscribí al alumno con su DNI de 7 u 8 dígitos, sin puntos. Un DNI puede inscribirse en otro curso reutilizando el mismo nombre.
+3. Asigná la materia y el docente al curso. Configurá el límite de faltas y cargá los horarios. Se permite un bloque por día para cada asignación. Se rechazan cruces del docente o del curso dentro del mismo ciclo.
+4. Entrá como docente y registrá **presente**, **tardanza** o **ausente** para un DNI en un curso y materia asignados. Hay un registro por alumno, asignación y fecha. La fecha debe pertenecer al ciclo lectivo. Marcá **Corregir un registro existente** para modificar su estado.
+5. Abrí **Panel de informes** y elegí **Total** o **Por alumno**. El rango de fechas filtra los registros y sus totales. El límite se calcula para todo el ciclo lectivo usando las ausencias registradas. Las tardanzas tienen su propio contador. La asistencia puede cargarse en días de clase excepcionales aunque difieran del horario semanal.
 
-- `backend/AttendanceModel.php` y `schema.sql` implementan el modelo y sus restricciones.
-- `backend/dispatch.php` y `AttendanceView.php` implementan la vista de API, desde el despacho de solicitudes hasta su representación JSON.
-- `frontend/templates/dashboard.php` es la plantilla HTML.
-- `frontend/public/` contiene los puntos de entrada, los estilos y el JavaScript. Es el único directorio que el servidor expone.
+Administración puede gestionar el catálogo y consultar todas las asignaciones. Cada docente solo puede registrar y consultar las asignaciones propias.
+
+## Datos existentes
+
+La base se guarda en `backend/data/attendance.sqlite`. La migración se aplica en la primera operación que abre la base, incluida la creación de administración. Si tenés registros previos, cerrá el servidor y guardá una copia de la base antes de actualizar. Los alumnos y las materias se reutilizan y las asistencias anteriores quedan visibles en **Historial anterior**, con sus inscripciones por materia originales. Para comenzar a tomar asistencia en cursos nuevos, creá las asignaciones e inscribí los alumnos correspondientes por DNI.
+
+## Pruebas
+
+Con las variables de PHP configuradas como arriba:
+
+```powershell
+& $php @phpFlags tests/run.php
+```
+
+El ejecutor usa SQLite en memoria y una base temporal para el caso de migración. Los datos de prueba son ficticios. No requiere dependencias de Composer.
+
+## Arquitectura
+
+- `backend/SchoolModel.php` contiene las operaciones del modelo sobre SQLite. `Database.php` aplica la migración.
+- `backend/dispatch.php` y `AttendanceView.php` implementan la vista de API y las respuestas JSON. `Rules.php` concentra las validaciones y el estado del límite.
+- `frontend/templates/dashboard.php` contiene la plantilla y `frontend/public/` los puntos de entrada y recursos del navegador. Solo se expone el directorio público.
+- El [informe de entrega](INFORME.md) documenta la ampliación y su verificación.

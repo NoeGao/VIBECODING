@@ -42,4 +42,19 @@ th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #d5deeb; }
 .presente { color: #176344; }
 .tardanza { color: #79540d; }
 .ausente { color: #a01f30; }
+[hidden] { display: none !important; }
+.account { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.account button { background: #e1edff; color: #172846; }
+.account button:hover:not(:disabled) { background: #fff; }
+.login { width: min(100%, 27rem); margin: 2rem auto; }
+.section-nav { margin-bottom: 1rem; }
+.section-nav a { color: #1749a0; }
+.section { margin-top: 1rem; }
+.date-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.date-range input { min-width: 0; }
+.table-scroll { overflow-x: auto; }
+summary { cursor: pointer; font-weight: 650; }
+#connection { margin: 1rem 0; }
+#connection:empty { display: block; }
 @media (max-width: 46rem) { .columns { grid-template-columns: 1fr; } }
+@media (max-width: 24rem) { .date-range { grid-template-columns: 1fr; } }
